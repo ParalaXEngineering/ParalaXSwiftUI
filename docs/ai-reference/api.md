@@ -1,0 +1,31 @@
+# ParalaXSwiftUI API (1.2.0)
+
+Extracted from Swiftium (modal system, command cluster, `Inspector` palette).
+
+## Types
+
+| Symbol | What it is |
+|---|---|
+| `ModalShell<Icon, Title, Trailing, Content, Footer>` | Modal frame: header (40 pt icon tile radius 11, title 17 semibold, subtitle 12, trailing), body, 58 pt footer. `init(systemImage:subtitle:...)` for an SF Symbol. |
+| `ModalButtonStyle(prominent:)` | 32 pt capsule footer button; prominent = accent fill, white semibold. Disabled at 45 %. Prominent fills with `accentFill` (1.1.0; dark was `accent`, white on it only ~3.4:1). |
+| `CapsuleButtonStyle()` | 1.1.0. Non-modal accent capsule: 30 pt high, 16 pt padding, white 13 pt semibold on `accentFill`; same pressed (75 %) and disabled (45 %) feedback. No `.paralaxCapsule` shorthand (`ModalButtonStyle` has none). |
+| `StatusBar(trailing:progress:leading:)` | 1.2.0. 28 pt bottom strip: leading content, optional progress text with a spinner, trailing text. A shorthand without leading exists (`StatusBar(trailing:progress:)`). |
+| `ModalKeyHint(key, text)` | Footer hint: key in an 11 pt chip, then its text. |
+| `ModalLayout` | Size rule: 85 % x 88 % of the window, clamped to `minSize`, `maxWidth` and the window. Presets `.form`, `.wide`, `.properties`, `.placePart`. `stackedBelow` for the view's own stacked layout. |
+| `View.modalSizing(_:)`, `\.modalWidth` | Applies a `ModalLayout` to sheet content: explicit frame from the presenting NSWindow on Mac, `PresentationSizing` from the window probe on iPad. `\.modalWidth` is the granted width. |
+| `ParalaXAction` | Generic action: `id`, `title`, `label` (short cell label), `icon` (`AnyView`; `systemImage:` init), `isEnabled`, `isOn`, `disabledReason`, `subItems` (menu), `run`. Derived: `activeReason`, `help`, `isMenuOpenable`. |
+| `CommandCluster(actions, columns:, narrow:)` | Two-row grid of icon-over-label cells (Mac 92 x 38, iPad 100 x 52). `columns(fitting:)` gives 3/2/1 by width; `layout(_:columns:)` returns `Cell`s (`action`, `isMore`, collision-free `id`) and turns the last cell into More on overflow. A disabled menu action does not open, nor does a disabled nested menu. On = accent 18 %, disabled = 45 % with the reason as help. |
+| `FittingRows` | `Layout`: rows of `cells` subviews, only whole rows shown, last subview is a "Show all" control shown on overflow or truncation, and always when valid `fixedWidths` are given (Swiftium behaviour: the rows are a live subset). `fit(...)` is the pure row count. |
+| `ParalaXTheme` | Colour tokens (light/dark) and form metrics; `ParalaXTheme.dynamic(0xFFFFFF, 0x000000, 1, 0.5)` (light, dark, lightAlpha, darkAlpha) for app-specific tokens. |
+| `View.paralaxGlass(in:)` | `glassEffect(.regular, in:)` on macOS 26 / iOS 26, `.regularMaterial` before. |
+| `View.inDock()` | macOS only: a menu bar app shows in the Dock while this window is open. |
+
+## Tokens (light / dark)
+
+panel #F4F4F5/#252527, modal #FAFAFC/#1E1E20, field #FFFFFF/#1C1C1E, button #FFFFFF/#3A3A3D, text #1D1D1F/#ECECEE,
+header #3C3C40/#D4D4D8, label #66666B/#A3A3A8, accent #0A63D6/#3D8BFF, accentFill #0A63D6/#1F6FE5 (1.1.0, fill behind white text, white on it >= 4.5:1), tint #E2ECFB / accent at 20 % (#24344D over modal),
+segment #FFFFFF/#5E5E62, warning #C85A00/#FF9F0A, success #1F8A3B/#32D74B, danger #D70015/#FF453A (1.1.0, errors and destructive actions). Also from Swiftium: separator, fieldBorder,
+track, zebra (translucent). Metrics: `control` 22 Mac / 30 iPad, `labelWidth` 76.
+
+1.1.0 is additive: the `danger` token, the Send capsule and a better prominent dark contrast.
+1.2.0 is additive: the status bar with a progress slot.

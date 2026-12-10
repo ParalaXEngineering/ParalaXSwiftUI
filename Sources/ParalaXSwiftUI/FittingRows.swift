@@ -19,9 +19,22 @@ public struct FittingRows: Layout {
         self.cells = max(cells, 1); self.totalRows = totalRows; self.fixedWidths = fixedWidths?.count == self.cells ? fixedWidths : nil; self.spacing = spacing; self.gap = gap
     }
 
-    /// Each subview's ideal size.
+    /// Each subview's ideal size, and the row plans already computed for this measure, by proposal and configuration.
+    /// SwiftUI calls `updateCache` whenever the subviews (their content included) or the container change, so the sizes are
+    /// re-measured there and the plans dropped; every other `sizeThatFits`/`placeSubviews` pass reuses both.
     public struct Cache {
         var ideal: [CGSize]
+        var plans: [PlanKey: Plan] = [:]
+        /// Plans computed since the last measure (tests).
+        var computed = 0
+    }
+    struct PlanKey: Hashable {
+        var width: CGFloat?, height: CGFloat?
+        var cells: Int, totalRows: Int?, fixedWidths: [CGFloat]?, spacing: CGFloat, gap: CGFloat
+    }
+    /// Every cell's size by row, the column widths of the rows that fit whole, and whether "Show all" shows.
+    struct Plan: Equatable {
+        var rows: [[CGSize]], widths: [CGFloat], shown: Int, more: Bool
     }
     public func makeCache(subviews: Subviews) -> Cache {
         Cache(ideal: subviews.enumerated().map { i, view in
@@ -29,6 +42,8 @@ public struct FittingRows: Layout {
             return view.sizeThatFits(.init(width: width, height: nil))
         })
     }
+    // ponytail: re-measures on every updateCache; LayoutSubview has no content identity, so skipping it could keep a stale
+    // size after a text change. The saving is the passes in between (several proposals per layout, then placement).
     public func updateCache(_ cache: inout Cache, subviews: Subviews) { cache = makeCache(subviews: subviews) }
 
     public func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout Cache) -> CGSize {
@@ -55,13 +70,30 @@ public struct FittingRows: Layout {
         subviews[subviews.count - 1].place(at: plan.more ? CGPoint(x: bounds.minX, y: y) : hidden, proposal: .unspecified)
     }
 
-    /// Every cell's size by row, the column widths of the rows that fit whole in `height`, and whether "Show all" shows.
-    private func plan(_ subviews: Subviews, proposal: ProposedViewSize, cache: inout Cache) -> (rows: [[CGSize]], widths: [CGFloat], shown: Int, more: Bool) {
+    private func plan(_ subviews: Subviews, proposal: ProposedViewSize, cache: inout Cache) -> Plan {
+        plan(&cache, proposal: proposal) { subviews[$0].sizeThatFits(.init(width: $1, height: nil)) }
+    }
+
+    /// The plan for `proposal`, computed once per proposal and configuration until the next measure. `measure(i, width)` is
+    /// cell `i`'s size at a bounded width (truncation).
+    func plan(_ cache: inout Cache, proposal: ProposedViewSize, measure: (Int, CGFloat) -> CGSize) -> Plan {
+        let key = PlanKey(width: proposal.width, height: proposal.height, cells: cells, totalRows: totalRows, fixedWidths: fixedWidths, spacing: spacing, gap: gap)
+        if let plan = cache.plans[key] { return plan }
+        let plan = plan(cache.ideal, proposal: proposal, measure: measure)
+        // ponytail: a resize drag adds a plan per width; dropping them all past 16 keeps the memo small.
+        if cache.plans.count >= 16 { cache.plans.removeAll() }
+        cache.plans[key] = plan; cache.computed += 1
+        return plan
+    }
+
+    /// The row plan from the ideal sizes (last = "Show all"): cells capped to `maxCell` / the proposed width, then `fit`.
+    func plan(_ ideal: [CGSize], proposal: ProposedViewSize, measure: (Int, CGFloat) -> CGSize) -> Plan {
+        let count = ideal.count - 1
         let limit = min(Self.maxCell, proposal.width ?? .infinity)
         var caps = Array(repeating: limit, count: cells)
         if fixedWidths == nil, cells >= 2, let width = proposal.width, width.isFinite {
             // Rows wider than a bounded column (a narrow bar): the name gets up to 40 % of the room, the value the rest; both truncate.
-            let natural = (0..<cells).map { c in stride(from: c, to: subviews.count - 1, by: cells).map { cache.ideal[$0].width }.max() ?? 0 }
+            let natural = (0..<cells).map { c in stride(from: c, to: count, by: cells).map { ideal[$0].width }.max() ?? 0 }
             let room = width - gap * CGFloat(cells - 1) - natural.dropLast(2).reduce(0, +)
             if natural.suffix(2).reduce(0, +) > room + 0.5 {
                 let name = max(min(natural[cells - 2], max(room * 0.4, room - natural[cells - 1])), 0)
@@ -69,19 +101,19 @@ public struct FittingRows: Layout {
             }
         }
         var truncated: [Bool] = []
-        let sizes = subviews.dropLast().enumerated().map { i, cell in
-            let ideal = cache.ideal[i], cap = caps[i % cells]
+        let sizes = (0..<max(count, 0)).map { i in
+            let cap = caps[i % cells]
             if i % cells == 0 { truncated.append(false) }
-            if ideal.width <= cap { return ideal }
+            if ideal[i].width <= cap { return ideal[i] }
             truncated[truncated.count - 1] = true
-            return cell.sizeThatFits(.init(width: cap, height: nil))
+            return measure(i, cap)
         }
         let rows = stride(from: 0, to: sizes.count, by: cells).map { Array(sizes[$0..<min($0 + cells, sizes.count)]) }
         let (shown, more) = Self.fit(rows.map { $0.map(\.height).max() ?? 0 }, truncated: truncated,
-                                     button: cache.ideal.last?.height ?? 0, in: proposal.height, spacing: spacing,
+                                     button: ideal.last?.height ?? 0, in: proposal.height, spacing: spacing,
                                      more: fixedWidths != nil || (totalRows ?? rows.count) > rows.count)
         let widths = fixedWidths ?? (0..<cells).map { c in rows.prefix(shown).compactMap { c < $0.count ? $0[c].width : nil }.max() ?? 0 }
-        return (rows, widths, shown, more)
+        return Plan(rows: rows, widths: widths, shown: shown, more: more)
     }
 
     /// How many rows of `heights` fit whole in `height`, leaving room for "Show all" (`button` high) when it shows: when rows are

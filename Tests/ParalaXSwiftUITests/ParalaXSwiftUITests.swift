@@ -44,6 +44,30 @@ import Testing
         #expect(FittingRows.fit([20], truncated: [true], button: 16, in: 100, spacing: 4) == (1, true))
         #expect(FittingRows.fit([20], truncated: [false], button: 16, in: 100, spacing: 4, more: true) == (1, true))
     }
+
+    @Test func planIsComputedOncePerProposalAndMatches120() {
+        // Two rows of name/value, then Show all; a truncated cell wraps to 40 high.
+        let layout = FittingRows(cells: 2)
+        var cache = FittingRows.Cache(ideal: [CGSize(width: 40, height: 20), CGSize(width: 100, height: 20),
+                                              CGSize(width: 30, height: 18), CGSize(width: 50, height: 18), CGSize(width: 60, height: 16)])
+        var measured: [Int] = []
+        let measure = { (i: Int, width: CGFloat) -> CGSize in measured.append(i); return CGSize(width: width, height: 40) }
+        let wide = FittingRows.Plan(rows: [[CGSize(width: 40, height: 20), CGSize(width: 100, height: 20)],
+                                           [CGSize(width: 30, height: 18), CGSize(width: 50, height: 18)]], widths: [40, 100], shown: 2, more: false)
+        #expect(layout.plan(&cache, proposal: .init(width: 300, height: 100), measure: measure) == wide)
+        #expect(layout.plan(&cache, proposal: .init(width: 300, height: 100), measure: measure) == wide)
+        #expect(cache.computed == 1 && measured.isEmpty)
+        // Narrow (1.2.0 math): room 94, the name gets 40 % of it, the value the rest; both first-row cells truncate.
+        let name: CGFloat = 94 * 0.4, value: CGFloat = 94 - 94 * 0.4
+        let narrow = FittingRows.Plan(rows: [[CGSize(width: name, height: 40), CGSize(width: value, height: 40)],
+                                             [CGSize(width: 30, height: 18), CGSize(width: 50, height: 18)]], widths: [name, value], shown: 2, more: true)
+        #expect(layout.plan(&cache, proposal: .init(width: 100, height: 100), measure: measure) == narrow)
+        #expect(layout.plan(&cache, proposal: .init(width: 300, height: 100), measure: measure) == wide)
+        #expect(cache.computed == 2 && measured == [0, 1])
+        // Another configuration on the same measure is its own plan.
+        _ = FittingRows(cells: 2, gap: 10).plan(&cache, proposal: .init(width: 300, height: 100), measure: measure)
+        #expect(cache.computed == 3)
+    }
 }
 
 @MainActor @Suite struct ParalaXActionTests {
@@ -110,5 +134,25 @@ import Testing
 
     @Test func whiteOnAccentFillIsReadable() {
         for fill: UInt32 in [0x1F6FE5, 0x0A63D6] { #expect(1.05 / (luminance(fill) + 0.05) >= 4.5) }
+    }
+}
+
+@Suite struct WhatsNewTests {
+    @Test func emptyCurrentSkips() {
+        #expect(WhatsNew.decide(current: "", lastSeen: nil, isFirstLaunch: true) == .skip)
+        #expect(WhatsNew.decide(current: "", lastSeen: "1", isFirstLaunch: false) == .skip)
+    }
+
+    @Test func noLastSeen() {
+        #expect(WhatsNew.decide(current: "2026.12.1", lastSeen: nil, isFirstLaunch: true) == .storeSilently)
+        #expect(WhatsNew.decide(current: "2026.12.1", lastSeen: "2026.10.2", isFirstLaunch: true) == .storeSilently)
+        #expect(WhatsNew.decide(current: "2026.12.1", lastSeen: nil, isFirstLaunch: false) == .show)
+    }
+
+    @Test func olderShowsEqualOrNewerSkips() {
+        #expect(WhatsNew.decide(current: "2026.12.1", lastSeen: "2026.10.2", isFirstLaunch: false) == .show)
+        #expect(WhatsNew.decide(current: "2026.10.10", lastSeen: "2026.10.9", isFirstLaunch: false) == .show)
+        #expect(WhatsNew.decide(current: "2026.10.9", lastSeen: "2026.10.10", isFirstLaunch: false) == .skip)
+        #expect(WhatsNew.decide(current: "2026.12.1", lastSeen: "2026.12.1", isFirstLaunch: false) == .skip)
     }
 }

@@ -1,4 +1,4 @@
-# ParalaXSwiftUI API (1.4.0)
+# ParalaXSwiftUI API (1.4.1)
 
 Extracted from Swiftium (modal system, command cluster, `Inspector` palette).
 
@@ -38,4 +38,5 @@ track, zebra (translucent). Metrics: `control` 22 Mac / 30 iPad, `labelWidth` 76
 1.2.0 is additive: the status bar with a progress slot.
 1.3.0 has no API change: `FittingRows` stops re-planning on every layout pass.
 1.4.0 is additive: the What's New sheet (`WhatsNewView`, `.whatsNew`), and `ModalShell`'s native iPhone layout (navigation-bar actions, a bottom slot, `ModalNavigationStack`).
+1.4.1 has no API change: on iPhone, `ModalShell` adds a navigation-bar item only when the footer draws a button in that slot, and its bar buttons are icon-only (an xmark for a `.cancel` role button, a checkmark for the prominent one; the text stays the accessibility label).
 

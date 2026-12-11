@@ -5,7 +5,9 @@ import SwiftUI
 /// shortcuts and its dismissal rules; the shell only lays them out.
 ///
 /// On iPhone (iOS, compact width) the sheet is native instead: no footer bar and no key hints, the title inline in a navigation
-/// bar, the footer's non-prominent buttons leading and its prominent ones trailing in bold (see `ModalFooterSlot`). iPad and
+/// bar, the footer's non-prominent buttons leading and its prominent ones trailing in bold (see `ModalFooterSlot`). A bar item
+/// exists only when its slot draws a button, and a cancel button (`role: .cancel`) shows as an xmark and a prominent one as a
+/// checkmark, each labelled for accessibility with its text. iPad and
 /// Mac keep the footer. On iOS the content sits in the shell's own `NavigationStack` in both size classes (bar hidden on iPad),
 /// so a size-class change keeps its state; use `ModalNavigationStack` inside the content, never a plain `NavigationStack`.
 public struct ModalShell<Icon: View, Title: View, Trailing: View, Content: View, Footer: View, Bottom: View>: View {
@@ -24,6 +26,7 @@ public struct ModalShell<Icon: View, Title: View, Trailing: View, Content: View,
     @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var router = ModalStackRouter()
     @State private var ownPath = NavigationPath()
+    @State private var filledSlots: Set<ModalFooterSlot> = []
     #endif
 
     /// A shell whose icon is any view (drawn 24 pt in the accent colour, on a 40 pt tile). `bottom` is the footer's non-button
@@ -97,6 +100,17 @@ public struct ModalShell<Icon: View, Title: View, Trailing: View, Content: View,
                 }
             }
             .background(ParalaXTheme.modal)
+            .background {
+                // Hidden measurement copies: toolbar content does not propagate preferences, so which slots draw is read here.
+                if compact {
+                    ZStack {
+                        footer.environment(\.modalFooterSlot, .leading)
+                        footer.environment(\.modalFooterSlot, .trailing)
+                    }
+                    .frame(width: 0, height: 0).hidden().accessibilityHidden(true)
+                    .onPreferenceChange(ModalFilledSlotsKey.self) { filledSlots = $0 }
+                }
+            }
             .environment(\.modalStackRouter, router)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar(compact ? .automatic : .hidden, for: .navigationBar)
@@ -108,11 +122,15 @@ public struct ModalShell<Icon: View, Title: View, Trailing: View, Content: View,
                             Text(subtitle).font(.caption2).foregroundStyle(ParalaXTheme.label).lineLimit(1)
                         }
                     }
-                    ToolbarItem(placement: .cancellationAction) {
-                        ModalSlotRow() { footer }.environment(\.modalFooterSlot, .leading)
+                    if filledSlots.contains(.leading) {
+                        ToolbarItem(placement: .cancellationAction) {
+                            ModalSlotRow() { footer }.environment(\.modalFooterSlot, .leading)
+                        }
                     }
-                    ToolbarItem(placement: .confirmationAction) {
-                        ModalSlotRow() { footer }.environment(\.modalFooterSlot, .trailing)
+                    if filledSlots.contains(.trailing) {
+                        ToolbarItem(placement: .confirmationAction) {
+                            ModalSlotRow() { footer }.environment(\.modalFooterSlot, .trailing)
+                        }
                     }
                 }
             }
@@ -146,9 +164,10 @@ private struct ModalSlotRow: Layout {
 
 /// Where a modal footer is drawn. `ModalShell` draws its footer once in `.bar` (iPad, Mac), or on iPhone twice: `.leading` and
 /// `.trailing` in the navigation bar. `ModalButtonStyle` draws a non-prominent button only in `.leading` and a prominent one only
-/// in `.trailing`; `ModalKeyHint` draws nothing outside `.bar`. A footer view of your own that should not appear in both slots
+/// in `.trailing`, as an icon when it is a cancel button (`role: .cancel`, xmark) or prominent (checkmark) and as its text
+/// otherwise; the shell adds a bar item only for a slot where some button draws. `ModalKeyHint` draws nothing outside `.bar`. A footer view of your own that should not appear in both slots
 /// reads this value.
-public enum ModalFooterSlot: Sendable {
+public enum ModalFooterSlot: Hashable, Sendable {
     /// The footer bar under the content.
     case bar
     /// The navigation bar's leading item (cancel and secondary actions).
@@ -223,8 +242,15 @@ extension EnvironmentValues {
     @Entry var modalStackRouter: ModalStackRouter? = nil
 }
 
+/// The slots in which a `ModalButtonStyle` button drew (iPhone navigation bar); read by the shell to add only filled bar items.
+private struct ModalFilledSlotsKey: PreferenceKey {
+    static let defaultValue: Set<ModalFooterSlot> = []
+    static func reduce(value: inout Set<ModalFooterSlot>, nextValue: () -> Set<ModalFooterSlot>) { value.formUnion(nextValue()) }
+}
+
 /// The shell's footer buttons: a 32 pt capsule, accent-filled with white semibold text when `prominent` (the default action).
-/// In an iPhone navigation bar (`ModalFooterSlot`) a plain accent label instead, bold when `prominent`, drawn only in its own slot.
+/// In an iPhone navigation bar (`ModalFooterSlot`) a plain accent label instead, bold when `prominent`, drawn only in its own slot:
+/// a `role: .cancel` button there is an xmark and a prominent one a checkmark (the text stays its accessibility label).
 public struct ModalButtonStyle: ButtonStyle {
     let prominent: Bool
     @Environment(\.isEnabled) private var enabled
@@ -242,8 +268,14 @@ public struct ModalButtonStyle: ButtonStyle {
                 .background(prominent ? AnyShapeStyle(ParalaXTheme.accentFill) : AnyShapeStyle(ParalaXTheme.track), in: Capsule())
                 .opacity(enabled ? (configuration.isPressed ? 0.75 : 1) : 0.45)
         case .leading where !prominent, .trailing where prominent:
-            configuration.label.font(.body.weight(prominent ? .bold : .regular)).foregroundStyle(ParalaXTheme.accent)
-                .opacity(enabled ? (configuration.isPressed ? 0.75 : 1) : 0.45)
+            Group {
+                if prominent { Image(systemName: "checkmark").fontWeight(.bold).accessibilityRepresentation { configuration.label } }
+                else if configuration.role == .cancel { Image(systemName: "xmark").accessibilityRepresentation { configuration.label } }
+                else { configuration.label.font(.body) }
+            }
+            .foregroundStyle(ParalaXTheme.accent)
+            .opacity(enabled ? (configuration.isPressed ? 0.75 : 1) : 0.45)
+            .preference(key: ModalFilledSlotsKey.self, value: [slot])
         default:
             // The other slot owns this button: no label, so no size and no hit area.
             EmptyView()

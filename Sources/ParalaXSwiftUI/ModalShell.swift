@@ -56,6 +56,7 @@ public struct ModalShell<Icon: View, Title: View, Trailing: View, Content: View,
                     trailing
                 }
                 .padding(.horizontal, 20).padding(.vertical, 14)
+                .foregroundStyle(ParalaXTheme.text)
                 Divider()
             }
             stack
@@ -67,7 +68,8 @@ public struct ModalShell<Icon: View, Title: View, Trailing: View, Content: View,
             }
         }
         .background(ParalaXTheme.modal)
-        .foregroundStyle(ParalaXTheme.text)
+        // No foregroundStyle here: on the content it would override the system button label colours (white on a prominent
+        // button, the accent on a bordered one). The header and footer set their own.
     }
 
     /// The native iPhone layout (iOS, compact width).

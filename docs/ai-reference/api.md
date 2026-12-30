@@ -1,4 +1,4 @@
-# ParalaXSwiftUI API (1.4.2)
+# ParalaXSwiftUI API (1.5.0)
 
 Extracted from Swiftium (modal system, command cluster, `Inspector` palette).
 
@@ -20,8 +20,9 @@ Extracted from Swiftium (modal system, command cluster, `Inspector` palette).
 | `ModalNavigationStack { }`, `ModalNavigationStack(path:) { }` | `NavigationStack` for a screen inside a `ModalShell`: a plain stack on Mac; on iOS (the shell already holds a stack, reached through an internal environment router) only its content, so `navigationDestination`s push in the shell's stack. The `path:` form binds the caller's `NavigationPath` to that stack on iOS (registered on appear, never cleared, so a push does not reset it) and to its own stack on Mac: pushes and pops through the binding, and the system Back button, act in every size class. A pushed screen replaces the shell's bar items on iPhone (the shell's footer is gone there, so a pushed screen needs its own bar items). |
 | `ModalLayout` | Size rule: 85 % x 88 % of the window, clamped to `minSize`, `maxWidth` and the window. Presets `.form`, `.wide`, `.properties`, `.placePart`. `stackedBelow` for the view's own stacked layout. |
 | `View.modalSizing(_:)`, `\.modalWidth` | Applies a `ModalLayout` to sheet content: explicit frame from the presenting NSWindow on Mac, `PresentationSizing` from the window probe on iPad. `\.modalWidth` is the granted width. |
-| `ParalaXAction` | Generic action: `id`, `title`, `label` (short cell label), `icon` (`AnyView`; `systemImage:` init), `isEnabled`, `isOn`, `disabledReason`, `subItems` (menu), `run`. Derived: `activeReason`, `help`, `isMenuOpenable`. |
+| `ParalaXAction` | Generic action: `id`, `title`, `label` (short cell label), `icon` (`AnyView`; `systemImage:` init), `isEnabled`, `isOn`, `disabledReason`, `subItems` (menu), `showsTitle` (1.5.0; `ActionToolbar` only, nil = the toolbar's default), `run`. Derived: `activeReason`, `help`, `isMenuOpenable`. |
 | `CommandCluster(actions, columns:, narrow:)` | Two-row grid of icon-over-label cells (Mac 92 x 38, iPad 100 x 52). `columns(fitting:)` gives 3/2/1 by width; `layout(_:columns:)` returns `Cell`s (`action`, `isMore`, collision-free `id`) and turns the last cell into More on overflow. A disabled menu action does not open, nor does a disabled nested menu. On = accent 18 %, disabled = 45 % with the reason as help. |
+| `ActionToolbar(groups, showsTitles:, compact:)` | `ToolbarContent` for SwiftUI's `.toolbar`: one `ToolbarItemGroup` per non-empty `[ParalaXAction]`, a fixed `ToolbarSpacer` between groups on macOS 26 / iOS 26. Placement `.primaryAction`; `.bottomBar` on iOS when `compact` (pass the horizontal size class). Icon only unless `action.showsTitle ?? showsTitles`. `subItems` = native `Menu` (the cluster's menu items), `isOn` = button-style `Toggle`, else `Button`. Title = accessibility label, `help` = help text, `activeReason` = hint, identifier `"toolbar-" + id`. |
 | `FittingRows` | `Layout`: rows of `cells` subviews, only whole rows shown, last subview is a "Show all" control shown on overflow or truncation, and always when valid `fixedWidths` are given (Swiftium behaviour: the rows are a live subset). `fit(...)` is the pure row count. 1.3.0: the measured sizes and the row plan per proposal are reused across layout passes; only `updateCache` (subviews or their content changed) re-measures. |
 | `ParalaXTheme` | Colour tokens (light/dark) and form metrics; `ParalaXTheme.dynamic(0xFFFFFF, 0x000000, 1, 0.5)` (light, dark, lightAlpha, darkAlpha) for app-specific tokens. |
 | `View.paralaxGlass(in:)` | `glassEffect(.regular, in:)` on macOS 26 / iOS 26, `.regularMaterial` before. |
@@ -40,4 +41,5 @@ track, zebra (translucent). Metrics: `control` 22 Mac / 30 iPad, `labelWidth` 76
 1.4.0 is additive: the What's New sheet (`WhatsNewView`, `.whatsNew`), and `ModalShell`'s native iPhone layout (navigation-bar actions, a bottom slot, `ModalNavigationStack`).
 1.4.1 has no API change: on iPhone, `ModalShell` adds a navigation-bar item only when the footer draws a button in that slot, and its bar buttons are icon-only (an xmark for a `.cancel` role button, a checkmark for the prominent one; the text stays the accessibility label).
 1.4.2 has no API change: `ModalShell` no longer sets the text colour on its content, so buttons inside a sheet keep their system label colours.
+1.5.0 is additive: `ActionToolbar`, a native toolbar built from `ParalaXAction`, and `ParalaXAction.showsTitle`.
 

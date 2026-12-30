@@ -1,9 +1,9 @@
 import SwiftUI
 
-/// One action of a `CommandCluster` (or of its menus). The app builds it from its own command type on each render, so the
-/// state (`isEnabled`, `isOn`, `disabledReason`) is a plain value and `run` captures whatever context it needs.
+/// One action of a `CommandCluster` or an `ActionToolbar` (or of their menus). The app builds it from its own command type on each
+/// render, so the state (`isEnabled`, `isOn`, `disabledReason`) is a plain value and `run` captures whatever context it needs.
 public struct ParalaXAction: Identifiable {
-    /// Stable id; the cluster's accessibility identifier is `"cluster-" + id`.
+    /// Stable id; the accessibility identifier is `"cluster-" + id` in a cluster, `"toolbar-" + id` in a toolbar.
     public var id: String
     /// Full title: menus, help and accessibility.
     public var title: String
@@ -19,21 +19,23 @@ public struct ParalaXAction: Identifiable {
     public var disabledReason: String?
     /// A menu's items; nil for a plain action.
     public var subItems: [ParalaXAction]?
+    /// Whether an `ActionToolbar` shows the title beside the icon; nil follows the toolbar's `showsTitles`.
+    public var showsTitle: Bool?
     /// What it does (ignored for a menu).
     public var run: @MainActor () -> Void
 
     /// An action with an SF Symbol icon.
     public init(id: String, title: String, label: String? = nil, systemImage: String = "circle", isEnabled: Bool = true, isOn: Bool? = nil,
-                disabledReason: String? = nil, subItems: [ParalaXAction]? = nil, run: @escaping @MainActor () -> Void = {}) {
+                disabledReason: String? = nil, subItems: [ParalaXAction]? = nil, showsTitle: Bool? = nil, run: @escaping @MainActor () -> Void = {}) {
         self.init(id: id, title: title, label: label, icon: Image(systemName: systemImage), isEnabled: isEnabled, isOn: isOn,
-                  disabledReason: disabledReason, subItems: subItems, run: run)
+                  disabledReason: disabledReason, subItems: subItems, showsTitle: showsTitle, run: run)
     }
 
     /// An action with any icon view (an asset image, a custom drawing).
     public init(id: String, title: String, label: String? = nil, icon: some View, isEnabled: Bool = true, isOn: Bool? = nil,
-                disabledReason: String? = nil, subItems: [ParalaXAction]? = nil, run: @escaping @MainActor () -> Void = {}) {
+                disabledReason: String? = nil, subItems: [ParalaXAction]? = nil, showsTitle: Bool? = nil, run: @escaping @MainActor () -> Void = {}) {
         self.id = id; self.title = title; self.label = label ?? title; self.icon = AnyView(icon); self.isEnabled = isEnabled; self.isOn = isOn
-        self.disabledReason = disabledReason; self.subItems = subItems; self.run = run
+        self.disabledReason = disabledReason; self.subItems = subItems; self.showsTitle = showsTitle; self.run = run
     }
 
     /// The reason, only while disabled.

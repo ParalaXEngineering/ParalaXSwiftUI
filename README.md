@@ -46,6 +46,14 @@ CommandCluster([
     ParalaXAction(id: "solve", title: "Solve", systemImage: "wand.and.stars", isEnabled: false, disabledReason: "No rules"),
 ], columns: CommandCluster.columns(fitting: 300))
 
+// 1.5.0: a native toolbar from groups of actions: icon only by default, the bottom bar on iPhone.
+.toolbar {
+    ActionToolbar([
+        [ParalaXAction(id: "add", title: "Add", systemImage: "plus", showsTitle: true) { add() }],
+        [ParalaXAction(id: "lock", title: "Lock", systemImage: "lock", isOn: locked) { locked.toggle() }],
+    ], compact: horizontalSizeClass == .compact)
+}
+
 // 1.1.0: non-modal accent capsule button; tokens `accentFill` (fill behind white text) and `danger`.
 Button("Send") { send() }.buttonStyle(CapsuleButtonStyle())
 

@@ -6,9 +6,9 @@ Shared SwiftUI package, module `ParalaXSwiftUI`. API overview: `docs/ai-referenc
 
 - `Package.swift`: library `ParalaXSwiftUI`, test target `ParalaXSwiftUITests` (Swift Testing).
 - `Sources/ParalaXSwiftUI/`: `ModalShell.swift` (shell, button style, key hint), `ModalSizing.swift` (`ModalLayout`,
-  `.modalSizing`, `\.modalWidth`), `ParalaXAction.swift`, `CommandCluster.swift`, `FittingRows.swift`, `ParalaXTheme.swift`
-  (tokens, `.paralaxGlass`), `InDock.swift` (macOS only), `StatusBar.swift`.
-- `Tests/ParalaXSwiftUITests/`: only non-trivial logic (modal math, row fitting, action state and overflow).
+  `.modalSizing`, `\.modalWidth`), `ParalaXAction.swift`, `CommandCluster.swift`, `ActionToolbar.swift` (native `.toolbar`
+  content), `FittingRows.swift`, `ParalaXTheme.swift` (tokens, `.paralaxGlass`), `InDock.swift` (macOS only), `StatusBar.swift`.
+- `Tests/ParalaXSwiftUITests/`: only non-trivial logic (modal math, row fitting, action state and overflow, toolbar titles and groups).
 
 ## Build and test
 

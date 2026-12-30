@@ -106,6 +106,15 @@ import Testing
         #expect(ids.last == "more:more")
     }
 
+    @Test func toolbarTitleRuleAndEmptyGroups() {
+        let plain = ParalaXAction(id: "a", title: "A")
+        let titled = ParalaXAction(id: "b", title: "B", showsTitle: true), iconOnly = ParalaXAction(id: "c", title: "C", showsTitle: false)
+        #expect([plain, titled, iconOnly].map { ActionToolbar.showsTitle($0, default: false) } == [false, true, false])
+        #expect([plain, titled, iconOnly].map { ActionToolbar.showsTitle($0, default: true) } == [true, true, false])
+        #expect(ActionToolbar([[], [plain], [], [titled, iconOnly], []]).groups.map { $0.map(\.id) } == [["a"], ["b", "c"]])
+        #expect(ActionToolbar([[], []]).groups.isEmpty)
+    }
+
     /// The README's call shape compiles (trailing closures skip the defaulted `trailing`).
     @Test func modalShellCallShape() {
         _ = ModalShell(systemImage: "gear", subtitle: "3 fields") { Text("Title") } content: { Text("Body") } footer: { ModalKeyHint("Esc", "Cancel") }

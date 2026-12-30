@@ -62,7 +62,7 @@ public struct CommandCluster: View {
     @ViewBuilder private func entry(_ action: ParalaXAction) -> some View {
         if let items = action.subItems {
             Menu {
-                menuItems(items)
+                Self.menuItems(items)
             } label: { cell(action, menu: true) }
             .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden)
             .disabled(!action.isMenuOpenable)
@@ -77,14 +77,14 @@ public struct CommandCluster: View {
     }
 
     /// Menu items, a nested menu for an item with sub-items, at any depth.
-    private func menuItems(_ items: [ParalaXAction]) -> AnyView {
+    static func menuItems(_ items: [ParalaXAction]) -> AnyView {
         AnyView(ForEach(items) { item in
             if let sub = item.subItems { Menu(item.title) { menuItems(sub) }.disabled(!item.isMenuOpenable) } else { button(item) }
         })
     }
 
     /// A menu item: a checkmark when it is a toggle; a disabled item shows its reason under its title.
-    @ViewBuilder private func button(_ item: ParalaXAction) -> some View {
+    @ViewBuilder private static func button(_ item: ParalaXAction) -> some View {
         if let isOn = item.isOn {
             Toggle(isOn: Binding { isOn } set: { _ in item.run() }) {
                 Label { Text(item.title); if let reason = item.activeReason { Text(reason) } } icon: { item.icon }

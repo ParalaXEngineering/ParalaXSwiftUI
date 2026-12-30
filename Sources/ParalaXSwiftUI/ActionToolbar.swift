@@ -32,10 +32,18 @@ public struct ActionToolbar: ToolbarContent {
         #endif
     }
 
+    /// A place for each group, not a `ForEach`: on iOS a toolbar never draws an item of a `ForEach` again while its id stays, so its
+    /// buttons would keep their first state.
+    // ponytail: ten groups at most, more than a bar has room for; add a place if an app needs it.
     public var body: some ToolbarContent {
-        ForEach(Array(groups.enumerated()), id: \.offset) { index, group in
+        place(0); place(1); place(2); place(3); place(4)
+        place(5); place(6); place(7); place(8); place(9)
+    }
+
+    @ToolbarContentBuilder private func place(_ index: Int) -> some ToolbarContent {
+        if groups.indices.contains(index) {
             if index > 0, #available(iOS 26, macOS 26, *) { ToolbarSpacer(.fixed, placement: placement) }
-            ToolbarItemGroup(placement: placement) { ForEach(group) { item($0) } }
+            ToolbarItemGroup(placement: placement) { ForEach(groups[index]) { item($0) } }
         }
     }
 
@@ -74,6 +82,15 @@ public struct ActionToolbar: ToolbarContent {
 
     @ViewBuilder private func label(_ action: ParalaXAction) -> some View {
         let label = Label { Text(action.title) } icon: { action.icon }
-        if Self.showsTitle(action, default: showsTitles) { label.labelStyle(.titleAndIcon) } else { label.labelStyle(.iconOnly) }
+        if Self.showsTitle(action, default: showsTitles) {
+            #if os(iOS)
+            // A bar on iOS draws the icon alone of any label, whatever its style.
+            HStack { action.icon; Text(action.title) }
+            #else
+            label.labelStyle(.titleAndIcon)
+            #endif
+        } else {
+            label.labelStyle(.iconOnly)
+        }
     }
 }

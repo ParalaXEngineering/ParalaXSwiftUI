@@ -115,6 +115,21 @@ import Testing
         #expect(ActionToolbar([[], []]).groups.isEmpty)
     }
 
+    @Test func toolbarChoiceAndIdentifier() {
+        var picked: [String] = []
+        let values = ["mm", "mil"].map { id in ParalaXAction(id: id, title: id, isOn: id == "mm") { picked.append(id) } }
+        let selection = ActionToolbar.selection(values)
+        #expect(selection.wrappedValue == "mm")
+        selection.wrappedValue = "mm"; selection.wrappedValue = "mil"; selection.wrappedValue = nil
+        #expect(picked == ["mil"])
+        #expect(ActionToolbar.selection([]).wrappedValue == nil)
+        let units = ParalaXAction(id: "u", title: "Units", disabledReason: "No board", subItems: values, choice: .titles, helpText: "Units (Q)", accessibilityID: "units")
+        #expect(ActionToolbar.identifier(units) == "units" && ActionToolbar.identifier(values[0]) == "toolbar-mm")
+        #expect(units.help == "Units (Q)" && values[0].help == "mm")
+        var off = units; off.isEnabled = false
+        #expect(off.help == "Units (Q): No board")
+    }
+
     /// The README's call shape compiles (trailing closures skip the defaulted `trailing`).
     @Test func modalShellCallShape() {
         _ = ModalShell(systemImage: "gear", subtitle: "3 fields") { Text("Title") } content: { Text("Body") } footer: { ModalKeyHint("Esc", "Cancel") }

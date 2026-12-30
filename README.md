@@ -51,6 +51,10 @@ CommandCluster([
     ActionToolbar([
         [ParalaXAction(id: "add", title: "Add", systemImage: "plus", showsTitle: true) { add() }],
         [ParalaXAction(id: "lock", title: "Lock", systemImage: "lock", isOn: locked) { locked.toggle() }],
+        // 1.6.0: a choice of values, as segments (.titles, .icons) or a menu that shows the present value (.menu)
+        [ParalaXAction(id: "unit", title: "Units", subItems: units.map { u in
+            ParalaXAction(id: u.name, title: u.name, isOn: u == unit) { unit = u }
+        }, choice: .titles, helpText: "Units (Q)", accessibilityID: "units")],
     ], compact: horizontalSizeClass == .compact)
 }
 
